@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="tk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>AI Kömekçi</title>
+  <style>
+    :root {
+      --bg: #0E0E10;
+      --gold: #D4BC8A;
+      --gold-bright: #FFD27D;
+      --gold-dim: rgba(212, 188, 138, 0.22);
+      --panel: #141418;
+      --text: #F5F0E6;
+      --muted: #A39A8A;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100dvh;
+      height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(circle at 50% 34%, rgba(212, 188, 138, 0.14) 0%, rgba(14, 14, 16, 0.96) 55%, var(--bg) 100%);
+    }
+
+    /* Ýokarky panel */
+    header {
+      padding: 12px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--gold-dim);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 10;
+      flex-shrink: 0;
+    }
+
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--gold-bright);
+    }
+
+    #status {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .controls-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    input[type="password"] {
+      flex: 1;
+      min-width: 140px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--gold-dim);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      outline: none;
+    }
+
+    input[type="password"]:focus {
+      border-color: var(--gold);
+    }
+
+    button {
+      background: rgba(212, 188, 138, 0.12);
+      border: 1px solid var(--gold-dim);
+      color: var(--gold);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    button.active {
+      background: var(--gold);
+      color: #0E0E10;
+      font-weight: 600;
+    }
+
+    /* Merkezi Şar bölümi */
+    .orb-container {
+      position: relative;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 230px;
+      flex-shrink: 0;
+      background: radial-gradient(circle at center, rgba(212, 188, 138, 0.12) 0%, rgba(14, 14, 16, 0.65) 62%, transparent 100%);
+    }
+
+    #orbCanvas {
+      width: 216px;
+      height: 216px;
+      display: block;
+    }
+
+    /* Söhbet (Chat) meýdany */
+    #chat {
+      flex: 1;
+      width: 100%;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: transparent;
+    }
+
+    .msg {
+      max-width: 85%;
+      padding: 10px 13px;
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.45;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: rgba(212, 188, 138, 0.18);
+      border: 1px solid rgba(212, 188, 138, 0.35);
+      color: #FFFDF8;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.bot {
+      align-self: flex-start;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+
+    /* Aşaky ýazgy girizmek paneli */
+    footer {
+      width: 100%;
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      background: var(--panel);
+      border-top: 1px solid var(--gold-dim);
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      flex-shrink: 0;
+    }
+
+    #promptInput {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--gold-dim);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      resize: none;
+      max-height: 100px;
+      outline: none;
+    }
+
+    #promptInput:focus {
+      border-color: var(--gold);
+    }
+
+    #sendBtn {
+      background: var(--gold);
+      color: #0E0E10;
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: none;
+    }
+
+    #sendBtn:disabled {
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="top-row">
+      <div class="brand">AI KÖMEKÇI</div>
+      <div id="status">Taýýar...</div>
+    </div>
+    <div class="controls-row">
+      <input type="password" id="apiKeyInput" placeholder="Gemini API açaryňyz..." />
+      <button id="saveKeyBtn">Ýatda sakla</button>
+      <button id="voiceBtn">Ses: Açyk</button>
+      <button id="wakeBtn">Mikrofon</button>
+      <button id="clearBtn">Arassala</button>
+    </div>
+  </header>
+
+  <div class="orb-container">
+    <canvas id="orbCanvas" width="420" height="420"></canvas>
+  </div>
+
+  <div id="chat"></div>
+
+  <footer>
+    <textarea id="promptInput" rows="1" placeholder="Bir zat soraň..."></textarea>
+    <button id="sendBtn">Ugrat</button>
+  </footer>
+
+  <script>
+    const MODEL_NAME = "gemini-3.5-flash-lite";
+    const KEY_STORAGE = "app_gemini_api_key";
+    const HISTORY_STORAGE = "app_chat_history";
+
+    const chat = document.getElementById("chat");
+    const promptInput = document.getElementById("promptInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const saveKeyBtn = document.getElementById("saveKeyBtn");
+    const voiceBtn = document.getElementById("voiceBtn");
+    const wakeBtn = document.getElementById("wakeBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const statusEl = document.getElementById("status");
+
+    let messages = [];
+    let isSending = false;
+    let voiceEnabled = true;
+    let recognition = null;
+    let isListening = false;
+    let orbMode = "idle"; // idle | listening | thinking | speaking
+
+    /* ===== MERKEZI HOLOGRAMMA ANIMASIÝASY ===== */
+    const canvas = document.getElementById("orbCanvas");
+    const ctx = canvas.getContext("2d");
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+    let angle = 0;
+
+    function setOrbMode(mode) {
+      orbMode = mode;
+    }
+
+    function drawOrb() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      let speed = 0.008;
+      let pulse = 1 + Math.sin(angle * 3) * 0.03;
+      let glowAlpha = 0.35;
+
+      if (orbMode === "thinking") {
+        speed = 0.035;
+        pulse = 1 + Math.sin(angle * 8) * 0.07;
+        glowAlpha = 0.65;
+      } else if (orbMode === "speaking") {
+        speed = 0.025;
+        pulse = 1 + Math.sin(angle * 12) * 0.09;
+        glowAlpha = 0.8;
+      } else if (orbMode === "listening") {
+        speed = 0.018;
+        pulse = 1 + Math.sin(angle * 6) * 0.05;
+        glowAlpha = 0.55;
+      }
+
+      angle += speed;
+
+      const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, 155 * pulse);
+      grad.addColorStop(0, `rgba(255, 224, 150, ${glowAlpha})`);
+      grad.addColorStop(0.45, `rgba(212, 188, 138, ${glowAlpha * 0.42})`);
+      grad.addColorStop(1, "rgba(14, 14, 16, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 155 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      const rings = [
+        { r: 145, width: 2, dash: [18, 10], dir: 1, speedMult: 1, alpha: 0.45 },
+        { r: 122, width: 3.5, dash: [40, 15, 8, 15], dir: -1, speedMult: 1.4, alpha: 0.7 },
+        { r: 96, width: 2, dash: [6, 8], dir: 1, speedMult: 2, alpha: 0.6 },
+        { r: 68, width: 3, dash: [55, 20], dir: -1, speedMult: 1.7, alpha: 0.85 },
+        { r: 42, width: 1.8, dash: [12, 6], dir: 1, speedMult: 2.5, alpha: 0.9 }
+      ];
+
+      rings.forEach((ring) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(angle * ring.dir * ring.speedMult);
+        ctx.strokeStyle = `rgba(235, 198, 118, ${ring.alpha})`;
+        ctx.lineWidth = ring.width;
+        ctx.setLineDash(ring.dash);
+        ctx.beginPath();
+        ctx.arc(0, 0, ring.r * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      for (let i = 0; i < 12; i++) {
+        const a = angle * (i % 2 === 0 ? 1.5 : -1.2) + (i * Math.PI * 2) / 12;
+        const rad = (i % 3 === 0 ? 132 : i % 3 === 1 ? 82 : 55) * pulse;
+        const x = cx + Math.cos(a) * rad;
+        const y = cy + Math.sin(a) * rad;
+
+        ctx.fillStyle = "#FFE5A3";
+        ctx.beginPath();
+        ctx.arc(x, y, i % 3 === 0 ? 3.5 : 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = "#FFF0C2";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 12 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      requestAnimationFrame(drawOrb);
+    }
+
+    drawOrb();
+
+    /* ===== KÖMEKÇI LOGIKASY ===== */
+    function setStatus(text) {
+      statusEl.textContent = text;
+    }
+
+    function appendMessage(role, text) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+      return div;
+    }
+
+    function saveHistory() {
+      localStorage.setItem(HISTORY_STORAGE, JSON.stringify(messages));
+    }
+
+    function loadHistory() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(HISTORY_STORAGE) || "[]");
+        messages = Array.isArray(saved) ? saved : [];
+        chat.innerHTML = "";
+        messages.forEach((m) => appendMessage(m.role, m.text));
+      } catch {
+        messages = [];
+      }
+    }
+
+    function updateVoiceButton() {
+      voiceBtn.textContent = voiceEnabled ? "Ses: Açyk" : "Ses: Ýapyk";
+      voiceBtn.classList.toggle("active", voiceEnabled);
+    }
+
+    function updateWakeButton() {
+      wakeBtn.textContent = isListening ? "Diňleýär..." : "Mikrofon";
+      wakeBtn.classList.toggle("active", isListening);
+    }
+
+    function speakText(text) {
+      if (!voiceEnabled || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "tr-TR";
+      utter.onstart = () => setOrbMode("speaking");
+      utter.onend = () => setOrbMode("idle");
+      utter.onerror = () => setOrbMode("idle");
+      window.speechSynthesis.speak(utter);
+    }
+
+    function setupSpeechRecognition() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return;
+      recognition = new SR();
+      recognition.lang = "tr-TR";
+      recognition.interimResults = false;
+
+      recognition.onstart = () => {
+        isListening = true;
+        updateWakeButton();
+        setOrbMode("listening");
+      };
+
+      recognition.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        promptInput.value = transcript;
+        sendMessage();
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        updateWakeButton();
+        if (!isSending) setOrbMode("idle");
+      };
+    }
+
+    function localFallback(text) {
+      return `API açary girizilmedik. Ýazan habaryňyz: "${text}"`;
+    }
+
+    async function askGemini(apiKey) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 30000);
+
+      try {
+        const contents = messages.slice(-10).map((m) => ({
+          role: m.role === "user" ? "user" : "model",
+          parts: [{ text: m.text }]
+        }));
+
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
+            body: JSON.stringify({ contents })
+          }
+        );
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error?.message || "API ýalňyşlygy");
+
+        return data?.candidates?.[0]?.content?.parts?.[0]?.text || "Jogap alynmady.";
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function sendMessage() {
+      const text = promptInput.value.trim();
+      if (!text || isSending) return;
+
+      isSending = true;
+      sendBtn.disabled = true;
+      promptInput.value = "";
+
+      appendMessage("user", text);
+      messages.push({ role: "user", text });
+      saveHistory();
+
+      const botDiv = appendMessage("bot", "...");
+      setStatus("Pikirlenýär...");
+      setOrbMode("thinking");
+
+      try {
+        const key = (localStorage.getItem(KEY_STORAGE) || "").trim();
+        const reply = key ? await askGemini(key) : localFallback(text);
+        if (reply === null) return;
+        botDiv.textContent = reply;
+        messages.push({ role: "bot", text: reply });
+        saveHistory();
+        speakText(reply);
+      } catch (err) {
+        const msg = err?.name === "AbortError" ? "Wagty geçdi." : err.message;
+        const errMsg = `Ýalňyşlyk: ${msg}`;
+        botDiv.textContent = errMsg;
+        messages.push({ role: "bot", text: errMsg });
+        saveHistory();
+        setOrbMode("idle");
+      } finally {
+        isSending = false;
+        sendBtn.disabled = false;
+        setStatus(`Model: ${MODEL_NAME} taýýar.`);
+        chat.scrollTop = chat.scrollHeight;
+      }
+    }
+
+    saveKeyBtn.onclick = () => {
+      localStorage.setItem(KEY_STORAGE, apiKeyInput.value.trim());
+      setStatus("API açary ýatda saklandy.");
+    };
+
+    voiceBtn.onclick = () => {
+      voiceEnabled = !voiceEnabled;
+      updateVoiceButton();
+    };
+
+    wakeBtn.onclick = () => {
+      if (!recognition) {
+        setStatus("Bu brauzerde mikrofon goldanylmaýar.");
+        return;
+      }
+      if (isListening) recognition.stop();
+      else recognition.start();
+    };
+
+    clearBtn.onclick = () => {
+      messages = [];
+      saveHistory();
+      chat.innerHTML = "";
+      setStatus("Söhbet arassalandy.");
+    };
+
+    sendBtn.onclick = sendMessage;
+    promptInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    apiKeyInput.value = (localStorage.getItem(KEY_STORAGE) || "").trim();
+    updateVoiceButton();
+    updateWakeButton();
+    setupSpeechRecognition();
+    loadHistory();
+    setStatus(`Model: ${MODEL_NAME} taýýar.`);
+  </script>
+</body>
+</html>
